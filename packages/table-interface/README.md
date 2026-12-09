@@ -25,10 +25,10 @@ It is an app-only extension with no server-side code, and it needs no environmen
 ## Usage
 
 1. In **Settings > Data Model**, open a collection and create a field of type **JSON** (or open an existing JSON field).
-2. Pick the **JSON Table** interface. It is in the **Other** group, or search for "table".
+2. Pick the **Table Interface**. It is in the **Other** group, or search for "table".
 3. Add the columns in the interface options (see below) and save.
 
-An existing JSON field that uses the Code interface can be switched to JSON Table. Its data stays as it is, as long as it is an array of objects.
+An existing JSON field that uses the Code interface can be switched to Table Interface. Its data stays as it is, as long as it is an array of objects.
 
 ## Options
 
