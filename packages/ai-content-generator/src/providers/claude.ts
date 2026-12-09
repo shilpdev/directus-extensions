@@ -79,6 +79,7 @@ export const claudeProvider: AiProvider = {
       provider: 'claude',
       model: message.model,
       stop_reason: message.stop_reason,
+      grounding: null,
       usage: {
         input_tokens: message.usage.input_tokens,
         output_tokens: message.usage.output_tokens,

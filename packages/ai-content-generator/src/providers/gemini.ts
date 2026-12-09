@@ -1,7 +1,15 @@
-import { ApiError, FinishReason, GoogleGenAI, ThinkingLevel, type GenerateContentConfig, type GenerateContentResponse } from '@google/genai'
+import {
+  ApiError,
+  FinishReason,
+  GoogleGenAI,
+  ThinkingLevel,
+  type GenerateContentConfig,
+  type GenerateContentResponse,
+  type Tool,
+} from '@google/genai'
 import { ContentGeneratorError } from '../lib/errors'
-import { GEMINI_THINKING_LEVELS } from './meta'
-import type { AiProvider, GenerateRequest, GenerateResult } from './types'
+import { GEMINI_THINKING_LEVELS, GEMINI_TOOLS, type GeminiTool } from './meta'
+import type { AiProvider, GenerateRequest, GenerateResult, Grounding } from './types'
 
 const THINKING_LEVELS: Record<(typeof GEMINI_THINKING_LEVELS)[number], ThinkingLevel> = {
   minimal: ThinkingLevel.MINIMAL,
@@ -29,6 +37,45 @@ function toNumber(value: unknown, name: string, min: number, max: number): numbe
   return number
 }
 
+const TOOLS: Record<GeminiTool, Tool> = {
+  url_context: { urlContext: {} },
+  google_search: { googleSearch: {} },
+}
+
+/** Tools option from the form: an array, or a comma separated string. */
+function toTools(value: unknown): Tool[] {
+  if (value === undefined || value === null || value === '') return []
+  const names = Array.isArray(value) ? value : String(value).split(',')
+  return names.map((name) => {
+    const id = String(name).trim()
+    if (!(id in TOOLS)) {
+      const allowed = GEMINI_TOOLS.map((tool) => tool.value).join(', ')
+      throw new ContentGeneratorError('INVALID_OPTION', `Unknown Gemini tool "${id}". Allowed: ${allowed}.`)
+    }
+    return TOOLS[id as GeminiTool]
+  })
+}
+
+/** What the tools used, or null when the response has no tool metadata. */
+function readGrounding(response: GenerateContentResponse): Grounding | null {
+  const candidate = response.candidates?.[0]
+  const urlMetadata = candidate?.urlContextMetadata?.urlMetadata ?? []
+  const groundingMetadata = candidate?.groundingMetadata
+  if (urlMetadata.length === 0 && !groundingMetadata) return null
+
+  return {
+    urls: urlMetadata.map((item) => ({
+      url: item.retrievedUrl ?? '',
+      // URL_RETRIEVAL_STATUS_SUCCESS → success
+      status: (item.urlRetrievalStatus ?? 'URL_RETRIEVAL_STATUS_UNSPECIFIED').replace('URL_RETRIEVAL_STATUS_', '').toLowerCase(),
+    })),
+    search_queries: groundingMetadata?.webSearchQueries ?? [],
+    sources: (groundingMetadata?.groundingChunks ?? [])
+      .filter((chunk) => chunk.web?.uri)
+      .map((chunk) => ({ title: chunk.web?.title ?? null, url: chunk.web!.uri! })),
+  }
+}
+
 function buildConfig(request: GenerateRequest): GenerateContentConfig {
   const options = request.providerOptions
   const config: GenerateContentConfig = { maxOutputTokens: request.maxTokens }
@@ -44,6 +91,9 @@ function buildConfig(request: GenerateRequest): GenerateContentConfig {
 
   const level = THINKING_LEVELS[options.thinking_level as keyof typeof THINKING_LEVELS]
   if (level) config.thinkingConfig = { thinkingLevel: level }
+
+  const tools = toTools(options.tools)
+  if (tools.length > 0) config.tools = tools
 
   if (request.outputFormat === 'json' && request.jsonSchema) {
     config.responseMimeType = 'application/json'
@@ -118,6 +168,7 @@ export const geminiProvider: AiProvider = {
       provider: 'gemini',
       model: response.modelVersion ?? request.model,
       stop_reason: finishReason,
+      grounding: readGrounding(response),
       usage: {
         input_tokens: response.usageMetadata?.promptTokenCount ?? 0,
         output_tokens: (response.usageMetadata?.candidatesTokenCount ?? 0) + (response.usageMetadata?.thoughtsTokenCount ?? 0),
