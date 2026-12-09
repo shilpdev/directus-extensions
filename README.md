@@ -16,7 +16,7 @@ This repository is a pnpm monorepo that holds all of our Directus extensions. Ea
 | [AI Content Generator](packages/ai-content-generator) | Flow operation that generates content (descriptions, summaries, copy) with Claude or Gemini from a prompt and a set of variables. | `@shilp.dev/directus-ai-content-generator` | [![npm](https://img.shields.io/npm/v/@shilp.dev/directus-ai-content-generator.svg)](https://www.npmjs.com/package/@shilp.dev/directus-ai-content-generator) |
 | [Counter](packages/counter) | Endpoint that atomically increments a numeric field (views, plays, downloads...) of any item, found by its id or any other field. | `@shilp.dev/directus-counter` | [![npm](https://img.shields.io/npm/v/@shilp.dev/directus-counter.svg)](https://www.npmjs.com/package/@shilp.dev/directus-counter) |
 | [Discord](packages/discord) | Flow operations to send messages (with a bot or a webhook), create channels and create threads in Discord. Works with multiple bots, webhooks and servers. | `@shilp.dev/directus-discord` | [![npm](https://img.shields.io/npm/v/@shilp.dev/directus-discord.svg)](https://www.npmjs.com/package/@shilp.dev/directus-discord) |
-| [JSON Table](packages/json-interface) | Interface that edits a JSON field as a table of rows, with columns set up like Directus fields (type, interface and its options) and a raw JSON view. | `@shilp.dev/directus-json-interface` | [![npm](https://img.shields.io/npm/v/@shilp.dev/directus-json-interface.svg)](https://www.npmjs.com/package/@shilp.dev/directus-json-interface) |
+| [JSON Table](packages/table-interface) | Interface that edits a JSON field as a table of rows, with columns set up like Directus fields (type, interface and its options) and a raw JSON view. | `@shilp.dev/directus-table-interface` | [![npm](https://img.shields.io/npm/v/@shilp.dev/directus-table-interface.svg)](https://www.npmjs.com/package/@shilp.dev/directus-table-interface) |
 | [Slug Generator](packages/slug-generator) | Flow operation that generates a slug from one field and writes it to another: before items are saved, or for selected items from a manual trigger. Unique slugs with -2, -3 … | `@shilp.dev/directus-slug-generator` | [![npm](https://img.shields.io/npm/v/@shilp.dev/directus-slug-generator.svg)](https://www.npmjs.com/package/@shilp.dev/directus-slug-generator) |
 
 ## How to Install
@@ -66,7 +66,7 @@ packages/        one folder per package
   ai-content-generator   Directus bundle: flow operation to generate content with Claude or Gemini
   counter                Directus endpoint extension (increment views and other counters)
   discord                Directus bundle: flow operations to send Discord messages, create channels and threads
-  json-interface         Directus interface extension (edit a JSON field as a table)
+  table-interface        Directus interface extension (edit a JSON field as a table)
   slug-generator         Directus operation extension (generate slugs on save or for selected items)
 apps/playground  Nuxt app that uses directus-google-auth
 docker/          local sqlite DB + uploads (gitignored)
