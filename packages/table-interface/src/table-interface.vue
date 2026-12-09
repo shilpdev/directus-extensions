@@ -1,5 +1,5 @@
 <template>
-  <div class="json-table">
+  <div class="table-interface">
     <div v-if="showRaw" class="toolbar">
       <v-button x-small secondary :disabled="rawMode && !!rawError" @click="toggleRaw">
         <v-icon :name="rawMode ? 'table_chart' : 'code'" left x-small />

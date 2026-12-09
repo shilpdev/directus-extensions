@@ -1,13 +1,13 @@
 import { defineInterface } from '@directus/extensions-sdk'
 import { FIELD_TYPES } from './columns'
-import JsonTable from './json-table.vue'
+import TableInterface from './table-interface.vue'
 
 export default defineInterface({
   id: 'table-interface',
-  name: 'JSON Table',
+  name: 'Table Interface',
   icon: 'table_chart',
   description: 'Edit a JSON array of rows as a table.',
-  component: JsonTable,
+  component: TableInterface,
   types: ['json'],
   group: 'other',
   options: [
