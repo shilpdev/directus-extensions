@@ -3,7 +3,7 @@ import { FIELD_TYPES } from './columns'
 import JsonTable from './json-table.vue'
 
 export default defineInterface({
-  id: 'json-interface',
+  id: 'table-interface',
   name: 'JSON Table',
   icon: 'table_chart',
   description: 'Edit a JSON array of rows as a table.',

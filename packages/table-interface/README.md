@@ -1,4 +1,4 @@
-# @shilp.dev/directus-json-interface
+# @shilp.dev/directus-table-interface
 
 An **interface** that edits a JSON field as a table. Each row is an object and each column is one of its keys, so editors fill in a grid instead of writing JSON by hand.
 
@@ -13,12 +13,12 @@ Every column is set up like a Directus field: it has a type, an interface for th
 In your Directus project:
 
 ```bash
-npm install @shilp.dev/directus-json-interface
+npm install @shilp.dev/directus-table-interface
 ```
 
-Then restart Directus. With Docker, add the package to your image (e.g. `RUN pnpm install @shilp.dev/directus-json-interface` in a Dockerfile based on `directus/directus`).
+Then restart Directus. With Docker, add the package to your image (e.g. `RUN pnpm install @shilp.dev/directus-table-interface` in a Dockerfile based on `directus/directus`).
 
-To install it by hand, copy `package.json` and the built `dist` folder to `extensions/directus-json-interface` and restart Directus.
+To install it by hand, copy `package.json` and the built `dist` folder to `extensions/directus-table-interface` and restart Directus.
 
 It is an app-only extension with no server-side code, and it needs no environment variables.
 
