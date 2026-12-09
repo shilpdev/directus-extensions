@@ -53,6 +53,7 @@ Only the models in the list show up in the Model dropdown, and a flow that asks 
 | Temperature | Gemini only. `0` to `2`. Lower = more focused, higher = more creative. Empty = model default. |
 | Top P | Gemini only. `0` to `1`. Empty = model default. |
 | Top K | Gemini only. Empty = model default. |
+| Tools | Gemini only. `URL context` lets Gemini read the URLs written in the prompt (up to 20 per request); `Google Search` lets it look the topic up. Not every model supports every tool. Sites that need a login, like Instagram, usually can't be read. |
 | Output Format | `Text`, or `JSON` that is guaranteed to match the JSON Schema you give. |
 
 Why single braces? Directus replaces `{{ ... }}` in operation options with flow data before the operation runs, so `{{ }}` is for flow data and `{ }` is for this operation's variables. Text that isn't a plain name, like `{"a": 1}`, is left as is.
@@ -72,11 +73,24 @@ The operation returns this object, available to the next step as `$last`:
   "provider": "claude",
   "model": "claude-opus-5-5",
   "stop_reason": "end_turn",
+  "grounding": null,
   "usage": { "input_tokens": 85, "output_tokens": 160 }
 }
 ```
 
 With Output Format `JSON`, `json` holds the parsed object and `text` the raw JSON string.
+
+`grounding` is `null` unless a Gemini tool was used. Then it shows what the tools did, so a flow can check that a page was really read:
+
+```json
+{
+  "urls": [{ "url": "https://example.com", "status": "success" }],
+  "search_queries": ["example brand reviews"],
+  "sources": [{ "title": "example.com", "url": "https://..." }]
+}
+```
+
+A URL's `status` is `success`, `error`, `paywall`, `unsafe` or `unspecified`.
 
 If the AI declines the request, the operation fails with `PROVIDER_REFUSAL`: Claude when it refuses for safety reasons, Gemini when it blocks the prompt or the output (safety, recitation, prohibited content).
 

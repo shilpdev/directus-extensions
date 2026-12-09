@@ -5,6 +5,7 @@ import {
   DEFAULT_PROVIDER,
   EXTENSION_ID,
   GEMINI_THINKING_LEVELS,
+  GEMINI_TOOLS,
   MODEL_INTERFACE_ID,
   PROVIDERS,
   isProviderId,
@@ -35,12 +36,15 @@ export default defineOperationApp({
   icon: 'auto_awesome',
   description: 'Generate content with AI (Claude, Gemini) from a prompt and variables.',
 
-  overview: ({ provider, model, output_format }) => {
+  overview: ({ provider, model, output_format, gemini_tools }) => {
     const meta = PROVIDERS[isProviderId(provider) ? provider : DEFAULT_PROVIDER]
     return [
       { label: 'Provider', text: meta.label },
       { label: 'Model', text: model || 'Default (first allowed model)' },
       { label: 'Output', text: output_format === 'json' ? 'JSON' : 'Text' },
+      ...(provider === 'gemini' && Array.isArray(gemini_tools) && gemini_tools.length > 0
+        ? [{ label: 'Tools', text: gemini_tools.join(', ') }]
+        : []),
     ]
   },
 
@@ -198,6 +202,17 @@ export default defineOperationApp({
                 interface: 'input',
                 note: 'Empty = model default.',
                 options: { min: 1, placeholder: 'Model default' },
+              },
+            },
+            {
+              field: 'gemini_tools',
+              name: 'Tools',
+              type: 'json' as const,
+              meta: {
+                width: 'full' as const,
+                interface: 'select-multiple-checkbox',
+                note: 'Let Gemini read the web. URL context reads the URLs written in the prompt; Google Search looks the topic up. Not every model supports every tool. What was used is in <code>{{ $last.grounding }}</code>.',
+                options: { choices: GEMINI_TOOLS.map((tool) => ({ text: tool.text, value: tool.value })) },
               },
             },
           ]

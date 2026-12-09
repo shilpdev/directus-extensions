@@ -18,6 +18,13 @@ export type ClaudeEffort = (typeof CLAUDE_EFFORTS)[number]
 export const GEMINI_THINKING_LEVELS = ['minimal', 'low', 'medium', 'high'] as const
 export type GeminiThinkingLevel = (typeof GEMINI_THINKING_LEVELS)[number]
 
+/** Gemini built-in tools the operation can turn on. */
+export const GEMINI_TOOLS = [
+  { value: 'url_context', text: 'URL context (reads the URLs in the prompt)' },
+  { value: 'google_search', text: 'Google Search' },
+] as const
+export type GeminiTool = (typeof GEMINI_TOOLS)[number]['value']
+
 export const PROVIDERS: Record<ProviderId, ProviderMeta> = {
   claude: {
     id: 'claude',
