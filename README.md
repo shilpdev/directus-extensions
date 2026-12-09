@@ -15,6 +15,7 @@ This repository is a pnpm monorepo that holds all of our Directus extensions. Ea
 | [Google Auth](packages/google-auth) | "Login with Google" for custom frontends. Signs users in (and registers them on first login) as regular Directus users, with session cookie or JWT modes. | `@shilp.dev/directus-google-auth` | [![npm](https://img.shields.io/npm/v/@shilp.dev/directus-google-auth.svg)](https://www.npmjs.com/package/@shilp.dev/directus-google-auth) |
 | [AI Content Generator](packages/ai-content-generator) | Flow operation that generates content (descriptions, summaries, copy) with Claude or Gemini from a prompt and a set of variables. | `@shilp.dev/directus-ai-content-generator` | [![npm](https://img.shields.io/npm/v/@shilp.dev/directus-ai-content-generator.svg)](https://www.npmjs.com/package/@shilp.dev/directus-ai-content-generator) |
 | [Counter](packages/counter) | Endpoint that atomically increments a numeric field (views, plays, downloads...) of any item, found by its id or any other field. | `@shilp.dev/directus-counter` | [![npm](https://img.shields.io/npm/v/@shilp.dev/directus-counter.svg)](https://www.npmjs.com/package/@shilp.dev/directus-counter) |
+| [JSON Table](packages/json-interface) | Interface that edits a JSON field as a table of rows, with columns set up like Directus fields (type, interface and its options) and a raw JSON view. | `@shilp.dev/directus-json-interface` | [![npm](https://img.shields.io/npm/v/@shilp.dev/directus-json-interface.svg)](https://www.npmjs.com/package/@shilp.dev/directus-json-interface) |
 
 ## How to Install
 
@@ -48,7 +49,7 @@ Copy the extension's `package.json` and built `dist/` folder into your Directus 
 
 ### Marketplace
 
-These extensions run server-side code, so they are not sandboxed. The Directus Marketplace only lists them when `MARKETPLACE_TRUST=all` is set on your instance; installing from npm works either way.
+Google Auth, AI Content Generator and Counter run server-side code, so they are not sandboxed. The Directus Marketplace only lists them when `MARKETPLACE_TRUST=all` is set on your instance; installing from npm works either way. JSON Table is app-only, with no server-side code.
 
 ## Development
 
@@ -62,6 +63,7 @@ packages/        one folder per package
   google-auth            Directus endpoint extension (Google login)
   ai-content-generator   Directus bundle: flow operation to generate content with Claude or Gemini
   counter                Directus endpoint extension (increment views and other counters)
+  json-interface         Directus interface extension (edit a JSON field as a table)
 apps/playground  Nuxt app that uses directus-google-auth
 docker/          local sqlite DB + uploads (gitignored)
 docker-compose.yml
