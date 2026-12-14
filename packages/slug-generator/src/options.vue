@@ -3,9 +3,12 @@ import { useApi, useStores } from '@directus/extensions-sdk'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { unsupportedReason, type FieldInfo } from './lib/fields'
+import { templateFields } from './lib/template'
 
 type Options = {
   source_collection?: string | null
+  template?: string | null
+  // Replaced by template. Still read so flows saved before the template option keep their setting.
   source_field?: string | null
   destination_field?: string | null
   regenerate?: boolean
@@ -117,11 +120,30 @@ const fields = computed(() => {
 
 const supportedFields = computed(() => fields.value.filter((item) => item.reason === null).map((item) => item.field))
 
-const sourceItems = computed(() => supportedFields.value.map((field) => ({ text: field.name, value: field.field })))
+// A flow saved before the template option has a source field instead, shown as the template it stands for
+const template = computed(() => options.value.template ?? (options.value.source_field ? `{{${options.value.source_field}}}` : null))
+
+// The fields of this collection that the template reads, directly or through a relation ("author" for "author.name")
+const usedFields = computed(() => [...new Set(templateFields(template.value).map((path) => path.split('.')[0]!))])
+
+const templateErrors = computed(() => {
+  const names = new Set(fields.value.map((item) => item.field.field))
+  const errors: string[] = []
+
+  for (const name of usedFields.value) {
+    if (!names.has(name)) errors.push(`"${name}" is not a field of this collection.`)
+  }
+
+  if (options.value.destination_field && usedFields.value.includes(options.value.destination_field)) {
+    errors.push('The template cannot use the destination field.')
+  }
+
+  return errors
+})
 
 const destinationItems = computed(() =>
   supportedFields.value
-    .filter((field) => field.field !== options.value.source_field)
+    .filter((field) => !usedFields.value.includes(field.field))
     .map((field) => ({ text: field.name, value: field.field })),
 )
 
@@ -140,14 +162,11 @@ const destinationNotUnique = computed(() => destination.value && destination.val
 
 function selectCollection(collection: string | null) {
   // The fields belong to the previous collection
-  update({ source_collection: collection, source_field: null, destination_field: null })
+  update({ source_collection: collection, template: null, source_field: null, destination_field: null })
 }
 
-function selectSource(field: string | null) {
-  update({
-    source_field: field,
-    destination_field: options.value.destination_field === field ? null : options.value.destination_field,
-  })
+function updateTemplate(value: string | null) {
+  update({ template: value || null, source_field: null })
 }
 </script>
 
@@ -172,22 +191,27 @@ function selectSource(field: string | null) {
 
     <template v-if="options.source_collection">
       <div class="field">
-        <p class="type-label">Source field</p>
-        <v-select
-          :model-value="options.source_field ?? null"
-          :items="sourceItems"
-          placeholder="Select a field"
-          @update:model-value="selectSource"
+        <p class="type-label">Template</p>
+        <interface-system-display-template
+          :value="template"
+          :collection-name="options.source_collection"
+          @input="updateTemplate"
         />
-        <small class="note">The slug is generated from the text of this field.</small>
+        <small class="note">
+          The slug is generated from this text. Pick fields of the collection and of related items, or type the
+          template, for example <code v-pre>{{title}} {{city.name}}</code>. A to-many field, such as
+          <code v-pre>{{tags.tags_id.name}}</code>, adds the value of every related item.
+        </small>
       </div>
+
+      <v-notice v-for="error in templateErrors" :key="error" type="danger">{{ error }}</v-notice>
 
       <div class="field">
         <p class="type-label">Destination field</p>
         <v-select
           :model-value="options.destination_field ?? null"
           :items="destinationItems"
-          :disabled="!options.source_field"
+          :disabled="usedFields.length === 0"
           placeholder="Select a field"
           @update:model-value="update({ destination_field: $event })"
         />
@@ -209,7 +233,7 @@ function selectSource(field: string | null) {
     </template>
 
     <div class="field">
-      <p class="type-label">When the source field changes</p>
+      <p class="type-label">When a template field changes</p>
       <v-checkbox
         :model-value="options.regenerate ?? false"
         label="Regenerate the slug of items that already have one"
