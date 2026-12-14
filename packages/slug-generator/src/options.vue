@@ -3,13 +3,12 @@ import { useApi, useStores } from '@directus/extensions-sdk'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { unsupportedReason, type FieldInfo } from './lib/fields'
-import { templateFields } from './lib/template'
+import { fromStoredTemplate, templateFields, toStoredTemplate } from './lib/template'
 
 type Options = {
   source_collection?: string | null
+  // Saved as "[[title]]", see toStoredTemplate
   template?: string | null
-  // Replaced by template. Still read so flows saved before the template option keep their setting.
-  source_field?: string | null
   destination_field?: string | null
   regenerate?: boolean
   unique?: boolean
@@ -120,11 +119,9 @@ const fields = computed(() => {
 
 const supportedFields = computed(() => fields.value.filter((item) => item.reason === null).map((item) => item.field))
 
-// A flow saved before the template option has a source field instead, shown as the template it stands for
-const template = computed(() => options.value.template ?? (options.value.source_field ? `{{${options.value.source_field}}}` : null))
+const template = computed(() => fromStoredTemplate(options.value.template))
 
-// The fields of this collection that the template reads, directly or through a relation ("author" for "author.name")
-const usedFields = computed(() => [...new Set(templateFields(template.value).map((path) => path.split('.')[0]!))])
+const usedFields = computed(() => templateFields(template.value))
 
 const templateErrors = computed(() => {
   const names = new Set(fields.value.map((item) => item.field.field))
@@ -162,11 +159,11 @@ const destinationNotUnique = computed(() => destination.value && destination.val
 
 function selectCollection(collection: string | null) {
   // The fields belong to the previous collection
-  update({ source_collection: collection, template: null, source_field: null, destination_field: null })
+  update({ source_collection: collection, template: null, destination_field: null })
 }
 
 function updateTemplate(value: string | null) {
-  update({ template: value || null, source_field: null })
+  update({ template: toStoredTemplate(value) })
 }
 </script>
 

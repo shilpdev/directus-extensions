@@ -1,7 +1,7 @@
 // Rules shared by the options form (which fields are offered) and the API (which fields are accepted).
 
 // Only plain text columns can hold or produce a slug.
-export const SUPPORTED_TYPES = ['string', 'text']
+const SUPPORTED_TYPES = ['string', 'text']
 
 // Fields whose value Directus fills in on its own, or which store secrets.
 const UNSUPPORTED_SPECIALS = ['uuid', 'hash', 'conceal', 'user-created', 'user-updated', 'role-created', 'role-updated']
@@ -26,5 +26,3 @@ export function unsupportedReason(field: FieldInfo): string | null {
 
   return null
 }
-
-export { slugify } from './slugify'

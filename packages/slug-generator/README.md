@@ -43,11 +43,17 @@ This operation has a server-side part (it reads and updates items), so it isn't 
 - Many-to-any relations are not supported.
 - Values are read from the data being saved where it has them, including related items created, changed or removed in the same save, and from the saved items otherwise. Related items are read with full access, whatever the permissions of the user who saves.
 - A slug is only regenerated when a field of the item itself changes (for `{{city.name}}`, when the item's `city` changes). Renaming the city doesn't change the slugs of the items that point to it; run a Manual flow for that.
-- Any field that holds a value: text, numbers, booleans and dates (as ISO text). JSON values, and fields without a value, render as nothing.
+- Any field that holds a value: text, numbers, booleans and dates (as ISO text). Each value is trimmed before the template is filled in. JSON values, and fields without a value or with spaces only, render as nothing.
 - Fields with no value yet when the item is created, such as an auto-increment `{{id}}`, render as nothing.
 - When none of the template's fields has a value, no slug is generated.
 
-Flows saved before the template option used a **Source field** option. They keep working: the source field is used as the template `{{field}}` until a template is saved.
+### How the template is saved
+
+Directus fills in every `{{ … }}` in an operation's options with the flow's data before the operation runs, so a template saved as `{{title}}` would arrive empty. The options form shows the template as `{{title}}` but saves it as `[[title]]`, which Directus leaves alone. When you create or edit the operation through the API instead of the form, save it that way:
+
+```json
+{ "source_collection": "articles", "template": "[[title]] [[city.name]]", "destination_field": "slug" }
+```
 
 ### Destination field
 
