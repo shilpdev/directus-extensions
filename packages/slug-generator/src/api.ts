@@ -1,14 +1,14 @@
 import { defineOperationApi } from '@directus/extensions-sdk'
 import type { SchemaOverview } from '@directus/types'
-import { slugify, unsupportedReason } from './lib/fields'
-import { hasTemplateValues, renderTemplate, templateFields } from './lib/template'
+import { unsupportedReason } from './lib/fields'
 import { fieldRelation, pathError, resolveTemplateValues, type ResolveContext } from './lib/resolve'
+import { slugify } from './lib/slugify'
+import { fromStoredTemplate, hasTemplateValues, renderTemplate, templateFields, templatePaths } from './lib/template'
 
 type Options = {
   source_collection?: string | null
+  // Saved as "[[title]] [[city.name]]", see toStoredTemplate
   template?: string | null
-  // Replaced by template. Still read so flows saved before the template option keep working.
-  source_field?: string | null
   destination_field?: string | null
   regenerate?: boolean
   unique?: boolean
@@ -60,10 +60,9 @@ function currentPayload(data: Record<string, unknown>, trigger: FilterTrigger): 
 
 function validateOptions(options: Options, collection: string, schema: SchemaOverview) {
   const { destination_field: destination } = options
-  const template = options.template?.trim() || (options.source_field ? `{{${options.source_field}}}` : '')
-  const paths = templateFields(template)
-  // The fields of the item itself that the template reads, directly or through a relation
-  const fields = [...new Set(paths.map((path) => path.split('.')[0]!))]
+  const template = fromStoredTemplate(options.template)?.trim() ?? ''
+  const paths = templatePaths(template)
+  const fields = templateFields(template)
   const collectionSchema = schema.collections[collection]
 
   if (!collectionSchema) throw new Error(`Slug Generator: collection "${collection}" does not exist`)
@@ -207,12 +206,12 @@ export default defineOperationApi<Options>({
       if (manual.collection !== options.source_collection) return data['$last']
       return generateForSelection(options, manual, { database, getSchema, services, accountability })
     }
+
     const payload = currentPayload(data, trigger)
+    const collection = trigger.collection
 
     // Another collection of the same flow, or not an item event: pass the payload on untouched
-    if (!isPayload(payload) || !trigger.collection || trigger.collection !== options.source_collection) return payload
-
-    const collection: string = trigger.collection
+    if (!isPayload(payload) || !collection || collection !== options.source_collection) return payload
 
     const event = trigger.event ?? ''
     const isCreate = event.endsWith('items.create')
@@ -231,21 +230,14 @@ export default defineOperationApi<Options>({
 
     // Reads the template values from the payload, and from the saved item (and its related items) for the
     // fields that the payload leaves out
-    async function readValues(): Promise<Record<string, unknown> | null> {
-      if (!isPayload(payload)) return null
+    const readValues = async (): Promise<Record<string, unknown> | null> => {
+      if (!isUpdate) return resolveTemplateValues(context, collection, payload, paths)
+      if (keys.length === 1) return resolveTemplateValues(context, collection, { ...payload, [primaryKey]: keys[0] }, paths)
 
-      let item: Record<string, unknown> = payload
-
-      if (isUpdate && keys.length === 1) {
-        item = { ...payload, [primaryKey]: keys[0] }
-      } else if (isUpdate) {
-        // Several items saved at once can hold different values, and they all get the same payload, so the
-        // payload has to hold every value and cannot add to the related items each of them already has
-        const complete = fields.every((name) => name in payload && fieldRelation(schema, collection, name)?.type !== 'o2m')
-        if (!complete) return null
-      }
-
-      return resolveTemplateValues(context, collection, item, paths)
+      // Several items saved at once can hold different values, and they all get the same payload, so the payload
+      // has to hold every value and cannot add to the related items each of them already has
+      const complete = fields.every((name) => name in payload && fieldRelation(schema, collection, name)?.type !== 'o2m')
+      return complete ? resolveTemplateValues(context, collection, payload, paths) : null
     }
 
     let text: string | null = null
